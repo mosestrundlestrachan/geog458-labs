@@ -1,0 +1,5 @@
+# Raw MarineCadastre downloads and extracted CSVs: several GB, rebuildable
+# with build/fetch_seasons.sh
+dl/
+.DS_Store
+__pycache__/

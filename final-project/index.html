@@ -1,0 +1,1087 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Whales and Boats — Noise Pollution as a Potential Disruptor to Southern Resident Killer Whales</title>
+<meta name="author" content="Moses Trundle Strachan">
+<meta name="description" content="Vessel traffic as a source of underwater noise for Southern Resident killer whales. One day of moving vessel traffic per season, 2023, against two decades of sighting records in Haro Strait, Boundary Pass and the San Juan Islands.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@300;400;500;700&display=swap" rel="stylesheet">
+<link href="https://api.mapbox.com/mapbox-gl-js/v3.9.0/mapbox-gl.css" rel="stylesheet">
+<script src="https://api.mapbox.com/mapbox-gl-js/v3.9.0/mapbox-gl.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/d3/7.9.0/d3.min.js"></script>
+<style>
+:root{
+  --paper:#ffffff; --ink:#16161a; --ink-soft:#54545c; --ink-faint:#8b8b92;
+  --rule:#d9d9d4; --rule-soft:#ebebe6; --wash:#f6f6f3;
+  --c0:#0072B2; --c1:#D55E00; --c2:#009E73; --c3:#CC79A7; --c4:#7A7A7A;
+  --d1:#eff5fb; --d2:#c6dcef; --d3:#82b4d8; --d4:#3d85bd; --d5:#17507e;
+}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%}
+body{
+  font-family:"Diatype Variable","Space Grotesk",-apple-system,sans-serif;
+  font-size:13px; line-height:1.45; color:var(--ink); background:var(--paper);
+  font-variant-numeric:tabular-nums; -webkit-font-smoothing:antialiased;
+}
+h1,h2,h3{font-weight:500;margin:0}
+a{color:var(--ink)}
+.num{font-variant-numeric:tabular-nums}
+
+#shell{display:grid;grid-template-columns:400px 1fr;grid-template-rows:auto 1fr;height:100%}
+header{grid-column:1/-1;border-bottom:1px solid var(--rule);padding:14px 20px 12px;
+  display:flex;align-items:baseline;gap:22px;flex-wrap:wrap}
+header h1{font-size:25px;letter-spacing:-0.02em;line-height:1.1;position:relative;top:6px}
+header .by{font-size:11px;color:var(--ink-faint);margin-left:auto;text-align:right;line-height:1.5}
+
+#side{border-right:1px solid var(--rule);overflow-y:auto;padding:0 20px 60px}
+#side section{padding:16px 0;border-bottom:1px solid var(--rule-soft)}
+#side section:last-child{border-bottom:none}
+.lab{font-size:10px;letter-spacing:0.09em;text-transform:uppercase;color:var(--ink-faint);
+  margin-bottom:9px;display:block}
+p.note{font-size:11.5px;color:var(--ink-soft);margin:8px 0 0}
+
+/* controls */
+.seg{display:flex;border-bottom:1px solid var(--rule);gap:0}
+.seg button{flex:1;background:none;border:none;border-bottom:2px solid transparent;
+  font:inherit;font-size:12px;color:var(--ink-faint);padding:5px 2px 6px;cursor:pointer;
+  margin-bottom:-1px}
+.seg button[aria-pressed="true"]{color:var(--ink);border-bottom-color:var(--ink)}
+.seg button:hover{color:var(--ink)}
+
+.classlist{display:flex;flex-direction:column;gap:1px}
+.cl{display:flex;align-items:center;gap:8px;padding:4px 0;cursor:pointer;
+  border:none;background:none;font:inherit;text-align:left;width:100%}
+.cl .sw{width:10px;height:10px;flex:0 0 10px;border-radius:2px}
+.cl .nm{flex:1}
+.cl .ct{font-size:11px;color:var(--ink-faint)}
+.cl[aria-pressed="false"]{opacity:0.34}
+.cl:hover{background:var(--wash)}
+
+.hourrow{display:flex;align-items:center;gap:10px}
+#hour{flex:1;accent-color:var(--ink)}
+#hourlab{font-size:12px;min-width:92px;text-align:right}
+.chk{display:flex;align-items:center;gap:7px;font-size:12px;padding:3px 0;cursor:pointer}
+.chk input{accent-color:var(--ink);margin:0}
+
+  border:1px solid var(--ink);padding:1px 5px;margin-top:8px}
+
+/* charts */
+.chart{width:100%;display:block;overflow:visible}
+.chart text{font-family:inherit;font-size:9.5px;fill:var(--ink-faint)}
+.chart .ax line,.chart .ax path{stroke:var(--rule)}
+.chart .hl{fill:var(--ink)}
+.bar-row{cursor:pointer}
+.bar-row:hover rect{opacity:0.78}
+
+/* supplementary small maps */
+.sm[aria-pressed="true"] .cap{color:var(--ink)}
+.sm:hover .cap{color:var(--ink)}
+.sm[aria-pressed="true"] svg{outline:1px solid var(--ink)}
+
+
+/* map */
+#mapwrap{position:relative}
+#map{position:absolute;inset:0}
+#legend{position:absolute;left:12px;bottom:12px;background:rgba(255,255,255,.95);
+  border:1px solid var(--rule);padding:10px 12px;max-width:245px;z-index:2}
+#legend .lab{margin-bottom:7px}
+.lg-row{display:flex;align-items:center;gap:7px;font-size:11px;padding:1px 0}
+.lg-row .sw{width:14px;height:10px;flex:0 0 14px;border:1px solid rgba(0,0,0,.12);
+  display:block;position:relative}
+.lg-row .sw i{position:absolute;inset:0;display:block}
+.find{margin:0;font-size:12px;line-height:1.5;padding:9px 10px;
+  background:#f2f1ed;border-left:2px solid #16161a}
+#legend .ramp{height:10px;border:1px solid rgba(0,0,0,.12)}
+#legend .ramp-ends{display:flex;justify-content:space-between;font-size:10px;
+  color:var(--ink-faint);margin-top:3px}
+#legend .lg-sub{margin-top:9px;padding-top:8px;border-top:1px solid var(--rule);
+  font-size:9.5px;letter-spacing:.06em;text-transform:uppercase;color:var(--ink-faint)}
+#legend .foot{font-size:10px;color:var(--ink-faint);margin-top:8px;line-height:1.35;
+  border-top:1px solid var(--rule-soft);padding-top:7px}
+#legend .habkey{display:flex;align-items:center;gap:7px;font-size:11px;margin-top:8px}
+#legend .habkey i{width:14px;height:0;border-top:2px dashed var(--ink);display:block;flex:0 0 14px}
+#bufkey{display:flex;align-items:center;gap:7px;font-size:11px;margin-top:5px}
+#bufkey[hidden]{display:none}
+#bufkey i{width:14px;height:14px;flex:0 0 14px;border:1.5px solid #B3002D;border-radius:50%}
+
+#maptools{position:absolute;left:12px;top:12px;z-index:2;display:flex;flex-direction:column;
+  gap:6px;align-items:flex-start}
+.mt{background:rgba(255,255,255,.95);border:1px solid var(--rule);font:inherit;font-size:11px;
+  padding:5px 9px;cursor:pointer;color:var(--ink)}
+.mt[aria-pressed="true"]{background:var(--ink);color:#fff;border-color:var(--ink)}
+.mapboxgl-popup-content{font-family:inherit;font-size:11.5px;padding:9px 11px;border-radius:0;
+  box-shadow:0 1px 4px rgba(0,0,0,.18);font-variant-numeric:tabular-nums}
+.mapboxgl-popup-content b{font-weight:500}
+.pop-tab{margin-top:5px;border-top:1px solid var(--rule-soft);padding-top:4px}
+.pop-tab div{display:flex;justify-content:space-between;gap:12px}
+.mapboxgl-ctrl-scale{font-family:inherit;font-size:10px;border-radius:0}
+
+#loading{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;
+  background:var(--paper);z-index:9;font-size:12px;color:var(--ink-faint)}
+
+@media (max-width:900px){
+  #shell{grid-template-columns:1fr;grid-template-rows:auto auto 70vh}
+  #side{border-right:none;border-bottom:1px solid var(--rule);max-height:none;overflow:visible}
+  header .by{margin-left:0;text-align:left}
+  #mapwrap{min-height:70vh}
+}
+</style>
+</head>
+<body>
+<div id="shell">
+
+<header>
+  <h1>Whales and Boats</h1>
+  <div class="by">Moses Trundle Strachan · GEOG 458<br>
+    AIS: MarineCadastre · Sightings: The Whale Museum via NOAA · Habitat: NOAA Fisheries</div>
+</header>
+
+<div id="side">
+
+  <section>
+    <span class="lab">Layers</span>
+    <label class="chk"><input type="checkbox" data-ly="sight" checked> SRKW sightings, July 1999–2022</label>
+    <label class="chk"><input type="checkbox" data-ly="hab" checked> Critical habitat boundary</label>
+    <label class="chk"><input type="checkbox" data-ly="grid" checked> Traffic grid</label>
+    <label class="chk"><input type="checkbox" data-ly="tracks"> Vessel tracks, with direction arrows</label>
+    <label class="chk"><input type="checkbox" data-ly="pos" checked> Vessel positions at the chosen hour</label>
+  </section>
+
+  <section>
+    <span class="lab">About this map</span>
+    <p class="note" id="about">The main goal of this project is to inform viewers of the
+      negative impact noise pollution has on Southern Resident killer whales. Noise pollution
+      from vessel traffic masks the echolocation clicks the whales use to find Chinook salmon,
+      their main prey, and it carries further the faster a vessel moves — which is why
+      Washington pairs its 1,000-yard buffer with a 7-knot limit. This dashboard sets one day of
+      vessel movement in each season against two decades of sighting records in Haro Strait,
+      Boundary Pass and the San Juan Islands, the water where most Southern Resident summer
+      sightings happen. It shows where boats and whales use the same water; it does not measure
+      noise itself, since AIS records vessel presence, speed and class, which is the source of
+      the noise rather than the sound.</p>
+  </section>
+
+  <section>
+    <span class="lab">Season</span>
+    <div class="seg" id="season">
+      <button data-v="winter" aria-pressed="false">Winter</button>
+      <button data-v="spring" aria-pressed="false">Spring</button>
+      <button data-v="summer" aria-pressed="true">Summer</button>
+      <button data-v="autumn" aria-pressed="false">Autumn</button>
+    </div>
+    <p class="note" id="seasonnote"></p>
+  </section>
+
+  <section>
+    <span class="lab">Grid shows</span>
+    <div class="seg" id="mode">
+      <button data-v="intensity" aria-pressed="true">Traffic intensity</button>
+      <button data-v="class" aria-pressed="false">Busiest class</button>
+    </div>
+  </section>
+
+  <section>
+    <span class="lab">Vessel class <span id="clshint" style="text-transform:none;letter-spacing:0">— click to show or hide</span></span>
+    <div class="classlist" id="classlist"></div>
+  </section>
+
+  <section>
+    <span class="lab">Hour of day <span style="text-transform:none;letter-spacing:0">— Pacific daylight time</span></span>
+    <div class="hourrow">
+      <input type="range" id="hour" min="0" max="23" value="19" step="1">
+      <span id="hourlab">All day</span>
+    </div>
+    <label class="chk" style="margin-top:7px"><input type="checkbox" id="allday" checked> Whole day</label>
+    <p class="note" id="hournote"></p>
+  </section>
+
+  <section>
+    <span class="lab">Whale sightings by month</span>
+    <svg id="ch-month" class="chart" viewBox="0 0 360 120" preserveAspectRatio="none"
+      role="img" aria-label="Southern Resident sighting days per month, 1999 to 2022"></svg>
+    <p class="note" id="monthnote"></p>
+  </section>
+
+  <section>
+    <span class="lab">Whales and boats by season</span>
+    <svg id="ch-season" class="chart" viewBox="0 0 360 120" preserveAspectRatio="none"
+      role="img" aria-label="Share of whale presence and of boat traffic, by season"></svg>
+    <p class="note" id="seasoncmp"></p>
+  </section>
+
+  <section>
+    <span class="lab">Boat traffic by hour</span>
+    <svg id="ch-hour" class="chart" viewBox="0 0 360 120" preserveAspectRatio="none"
+      role="img" aria-label="Reports per hour for the current selection"></svg>
+    <p class="note">Click a column to jump the map to that hour.</p>
+  </section>
+
+  <section>
+    <span class="lab">Boat speed distribution</span>
+    <svg id="ch-speed" class="chart" viewBox="0 0 360 96"
+      role="img" aria-label="Distribution of speed over ground for the selected classes"></svg>
+    <p class="note" id="speednote"></p>
+  </section>
+
+  <section>
+    <span class="lab">Sources and limits</span>
+    <p class="note" style="margin-top:0">Vessel positions: MarineCadastre AIS, four Pacific calendar days of 2023,
+      one per season — 18 January, 19 April, 19 July and 18 October, each a mid-month Wednesday
+      so weekday and holiday effects do not vary between them. Each day is assembled from two
+      UTC files, since the source splits on UTC midnight. 528,000 reports in all, aggregated to
+      1 km cells in UTM zone 10N (EPSG:32610) and served in EPSG:4326. 2023 rather than 2024
+      because MarineCadastre publishes no 2024 files before June. Whale sightings: The Whale Museum Orca Master record published by
+      NOAA Fisheries as <span class="num">TWM_SRKW_sightings_1990_2022</span>: unique Southern
+      Resident sighting days by survey quadrant and month, 1999–2022. NOAA built it by removing
+      every record marked transient, Northern resident or not an orca, keeping only sightings
+      whose identification names J, K, L or SR — so Bigg's killer whales, which are now common
+      here and carry a 200-yard rule rather than 1,000, are not in this layer. Records logged
+      only as "orca" without an ecotype were kept, so a small number may not be Residents. Critical habitat: NOAA Fisheries
+      <span class="num">WhaleKiller_SouthernResidentDPS_20210802</span>, designated 2006,
+      revised 2021 (86 FR 41668) — NOAA publishes it as a general basemap, not the official legal
+      description, and it stops at the international boundary down the middle of Haro Strait
+      while the whales and the shipping lane do not.</p>
+    <p class="note">AIS carriage is required of commercial vessels but not of most small
+      recreational boats, so the class most likely to be close to a whale is the class this data
+      undercounts. One sampled day stands for each season, which describes that
+      day well and a whole season only roughly. The sighting layer is a two-decade monthly
+      climatology on quadrants several kilometres across, not a record of where whales were on
+      the day of the AIS: it shows traffic against habitual whale water, not encounters, and it
+      cannot measure compliance with the 1,000-yard rule. Sightings are also effort-biased
+      towards watched shorelines.</p>
+  </section>
+</div>
+
+<div id="mapwrap">
+  <div id="map"></div>
+  <div id="loading">Loading AIS reports…</div>
+  <div id="maptools">
+    <button class="mt" id="proj" aria-pressed="false">Projection: Lambert conformal conic</button>
+    <button class="mt" id="buftog" aria-pressed="false">Show 1,000-yard buffer</button>
+    <button class="mt" id="reset">Reset view</button>
+  </div>
+  <div id="legend">
+    <span class="lab" id="lg-title">Reports per 1 km cell</span>
+    <div id="lg-rows"></div>
+    <div class="habkey"><i></i> Designated critical habitat</div>
+    <div class="lg-sub" id="lg-sub"></div>
+    <div id="sightkey"></div>
+    <div id="bufkey" hidden><i></i> 1,000-yard buffer, true scale</div>
+    <div class="foot" id="lg-foot"></div>
+  </div>
+</div>
+</div>
+
+<script>
+mapboxgl.accessToken = 'pk.eyJ1IjoibW9zZXN0cnVuZGxlc3RyYWNoYW4iLCJhIjoiY211enZ5aTQ4MDA1NDJ5b3I1bDBlNW5rNSJ9.GztejGQJULxM18icCgEHIw';
+
+const BBOX = [-123.45, 48.25, -122.70, 48.80];
+// July sighting counts per quadrant: the breaks that separate the core summer
+// water from the quadrants whales merely pass through
+const SIGHT_BREAKS = [1, 25, 100, 400];
+const SIGHT_RAMP = ['#f7efdc', '#ecd9a9', '#dbb76a', '#c08d33', '#8f6212'];
+const CLS_COLOR = ['#0072B2', '#D55E00', '#009E73', '#CC79A7', '#7A7A7A'];
+// the lightest step sits deeper than the water tint below it, so a quiet cell still
+// reads as ink added to the map rather than as a gap in it
+const RAMP = ['#a3c8e8', '#6ea8d6', '#3d84bf', '#15609b', '#063f6e'];
+// Mapbox wants a real colour here, so the class index is matched to a literal colour
+const clsColor = prop => ['match', ['get', prop],
+  0, CLS_COLOR[0], 1, CLS_COLOR[1], 2, CLS_COLOR[2], 3, CLS_COLOR[3], 4, CLS_COLOR[4],
+  CLS_COLOR[4]];
+const BREAKS = {
+  all:    [25, 100, 500, 2000],
+  moving: [10, 30, 75, 200]
+};
+const FILL_OP = [0.26, 0.38, 0.5, 0.63, 0.78];
+// darkness, so it still reads in order without relying on hue, and sits clear of
+// the slate the water is painted in
+const WATER = '#d5e0e7';
+const BREAK_LAB = {
+  all:    ['1–24', '25–99', '100–499', '500–1,999', '2,000 +'],
+  moving: ['1–9', '10–29', '30–74', '75–199', '200 +']
+};
+
+const state = {
+  measure: 'moving',       // vessels making way: a moored boat is not an exposure
+  mode: 'intensity',       // intensity | class
+  classes: [true, true, true, true, true],
+  season: 'summer',        // which sampled day the boat layer shows
+  month: 6,                // which month the whale layer shows
+  hour: null,              // null = whole day
+  selected: null,          // grid feature properties
+  hovered: null,
+  buffer: false,
+  projection: 'lambertConformalConic',
+  layers: { sight: true, hab: true, grid: true, tracks: false, pos: true }
+};
+
+let S, GRID, HAB, TRACKS, POS, SIGHT;
+let map, hoverId = null, pickedId = null, popup = null;
+const cellIndex = new Map();                 // "lon,lat" -> real feature properties
+
+// Mapbox serialises nested properties to JSON strings on the way out of a query,
+// so every handler resolves the clicked feature back to the source object.
+function realProps(f) {
+  return cellIndex.get(f.properties.lon + ',' + f.properties.lat) || f.properties;
+}
+
+const fmt = d3.format(',');
+const pct = v => (v * 100).toFixed(1) + '%';
+
+/* ---------- load ---------- */
+// bumped whenever process.py is rerun, so a reload never serves stale cells
+const DATA_V = '11';
+const dfile = (season, n) => d3.json(`data/${season}/${n}?v=${DATA_V}`);
+
+// one representative mid-month Wednesday per season, all 2023, so weekday and
+// holiday effects do not vary between them
+const SEASONS = [
+  { key: 'winter', label: 'Winter', date: '18 January 2023',  month: 0 },
+  { key: 'spring', label: 'Spring', date: '19 April 2023',    month: 3 },
+  { key: 'summer', label: 'Summer', date: '19 July 2023',     month: 6 },
+  { key: 'autumn', label: 'Autumn', date: '18 October 2023',  month: 9 }
+];
+const seasonCache = new Map();
+let SUMS = {};                       // every season's summary, for the comparison chart
+
+function loadSeason(key) {
+  if (seasonCache.has(key)) return Promise.resolve(seasonCache.get(key));
+  return Promise.all([
+    dfile(key, 'summary.json'), dfile(key, 'grid.geojson'),
+    dfile(key, 'tracks.geojson'), dfile(key, 'positions.geojson')
+  ]).then(([s, g, t, p]) => {
+    g.features.forEach((f, i) => { f.id = i; f.properties.fid = i; });
+    const pack = { S: s, GRID: g, TRACKS: t, POS: p };
+    seasonCache.set(key, pack);
+    return pack;
+  });
+}
+
+function applySeason(pack) {
+  S = pack.S; GRID = pack.GRID; TRACKS = pack.TRACKS; POS = pack.POS;
+  cellIndex.clear();
+  GRID.features.forEach(f => cellIndex.set(f.properties.lon + ',' + f.properties.lat, f.properties));
+  state.selected = null; state.hovered = null; pickedId = null;
+}
+
+function setSeason(key) {
+  const def = SEASONS.find(x => x.key === key);
+  document.querySelectorAll('#season button').forEach(b =>
+    b.setAttribute('aria-pressed', b.dataset.v === key ? 'true' : 'false'));
+  loadSeason(key).then(pack => {
+    state.season = key;
+    applySeason(pack);
+    ['grid', 'tracks', 'pos'].forEach(id => {
+      const src = map.getSource(id === 'grid' ? 'grid' : id);
+      if (src) src.setData(id === 'grid' ? GRID : id === 'tracks' ? TRACKS : POS);
+    });
+    setMonth(def.month);
+  });
+}
+
+Promise.all([
+  loadSeason('summer'),
+  d3.json(`data/summer/habitat.geojson?v=${DATA_V}`),
+  d3.json(`data/summer/sightings.geojson?v=${DATA_V}`),
+  ...SEASONS.map(x => dfile(x.key, 'summary.json'))
+]).then(([pack, h, sg, ...sums]) => {
+  HAB = h; SIGHT = sg;
+  SEASONS.forEach((x, i) => { SUMS[x.key] = sums[i]; });
+  applySeason(pack);
+  buildClassList();
+  initMap();
+  renderAll();
+}).catch(e => {
+  document.getElementById('loading').textContent = 'Could not load data: ' + e.message;
+});
+
+/* ---------- derived values ---------- */
+function activeClasses() {
+  return state.classes.map((v, i) => v ? i : -1).filter(i => i >= 0);
+}
+function allClassesOn() { return state.classes.every(Boolean); }
+
+// value of one grid feature under the current measure / class filter / hour
+function cellValue(pr) {
+  const cls = activeClasses();
+  if (state.hour === null) {
+    if (allClassesOn()) return state.measure === 'all' ? pr.t : pr.m;
+    const src = state.measure === 'all' ? pr.c : pr.mc;
+    return cls.reduce((a, i) => a + src[i], 0);
+  }
+  const src = state.measure === 'all' ? pr.hc : pr.hcm;
+  return cls.reduce((a, i) => a + src[i][state.hour], 0);
+}
+
+// 24-hour series for a selection (null = whole study area)
+function hourSeries(pr) {
+  const cls = activeClasses();
+  const out = new Array(24).fill(0);
+  if (pr) {
+    const src = state.measure === 'all' ? pr.hc : pr.hcm;
+    cls.forEach(i => { for (let h = 0; h < 24; h++) out[h] += src[i][h]; });
+  } else {
+    GRID.features.forEach(f => {
+      const src = state.measure === 'all' ? f.properties.hc : f.properties.hcm;
+      cls.forEach(i => { for (let h = 0; h < 24; h++) out[h] += src[i][h]; });
+    });
+  }
+  return out;
+}
+
+function classTotals(pr) {
+  // [{in, out}] per class under the current measure and hour
+  const res = CLS_COLOR.map(() => ({ in: 0, out: 0 }));
+  const feats = pr ? [{ properties: pr }] : GRID.features;
+  feats.forEach(f => {
+    const q = f.properties;
+    const inh = q.ih === 1;
+    for (let i = 0; i < 5; i++) {
+      let v;
+      if (state.hour === null) v = (state.measure === 'all' ? q.c : q.mc)[i];
+      else v = (state.measure === 'all' ? q.hc : q.hcm)[i][state.hour];
+      res[i][inh ? 'in' : 'out'] += v;
+    }
+  });
+  return res;
+}
+
+/* ---------- map ---------- */
+function initMap() {
+  map = new mapboxgl.Map({
+    container: 'map',
+    style: 'mapbox://styles/mapbox/light-v11',
+    projection: { name: 'lambertConformalConic', center: [-123.07, 48.52], parallels: [48.33, 48.72] },
+    bounds: BBOX,
+    fitBoundsOptions: { padding: 24 },
+    minZoom: 6, maxZoom: 15
+  });
+  map.addControl(new mapboxgl.NavigationControl({ visualizePitch: false }), 'bottom-right');
+  map.addControl(new mapboxgl.ScaleControl({ maxWidth: 110, unit: 'metric' }), 'bottom-right');
+  map.addControl(new mapboxgl.ScaleControl({ maxWidth: 110, unit: 'imperial' }), 'bottom-right');
+  map.addControl(new mapboxgl.FullscreenControl(), 'top-right');
+  map.addControl(new mapboxgl.AttributionControl({
+    customAttribution: 'AIS: MarineCadastre · Habitat: NOAA Fisheries'
+  }));
+
+  map.on('error', ev => {
+    const el = document.getElementById('loading');
+    if (el) el.textContent = 'Map error — check the access token and the connection.';
+    console.error(ev.error);
+  });
+
+  map.on('load', () => {
+    // light-v11 draws water at hsl(220, 1%, 86%) — almost the same grey as land, which is
+    // no use under a translucent grid. Cool it down so the Sound keeps its shape through
+    // the data, and keep every data layer beneath the basemap's labels.
+    if (map.getLayer('water')) map.setPaintProperty('water', 'fill-color', WATER);
+    if (map.getLayer('waterway')) map.setPaintProperty('waterway', 'line-color', '#b9cad6');
+    const labelLayer = (map.getStyle().layers.find(l => l.type === 'symbol') || {}).id;
+
+    // direction arrow drawn into an SDF image, used along the track lines
+    const size = 24, c = document.createElement('canvas');
+    c.width = c.height = size;
+    const ctx = c.getContext('2d');
+    ctx.fillStyle = '#000';
+    ctx.beginPath();
+    ctx.moveTo(6, 4); ctx.lineTo(19, 12); ctx.lineTo(6, 20); ctx.lineTo(10, 12);
+    ctx.closePath(); ctx.fill();
+    map.addImage('dir-arrow', ctx.getImageData(0, 0, size, size), { sdf: true });
+
+    map.addSource('grid', { type: 'geojson', data: GRID, promoteId: 'fid' });
+    map.addSource('hab', { type: 'geojson', data: HAB });
+    map.addSource('tracks', { type: 'geojson', data: TRACKS });
+    map.addSource('pos', { type: 'geojson', data: POS });
+    map.addSource('buf', { type: 'geojson', data: emptyFC() });
+
+    SIGHT.features.forEach(f => { f.properties.cur = f.properties.months[state.month]; });
+    map.addSource('sight', { type: 'geojson', data: SIGHT });
+    map.addLayer({
+      id: 'sight-fill', type: 'fill', source: 'sight',
+      paint: {
+        'fill-color': ['step', ['get', 'cur'],
+          'rgba(0,0,0,0)', SIGHT_BREAKS[0], SIGHT_RAMP[1], SIGHT_BREAKS[1], SIGHT_RAMP[2],
+          SIGHT_BREAKS[2], SIGHT_RAMP[3], SIGHT_BREAKS[3], SIGHT_RAMP[4]],
+        'fill-opacity': 0.5
+      }
+    }, labelLayer);
+    map.addLayer({
+      id: 'sight-line', type: 'line', source: 'sight',
+      filter: ['>=', ['get', 'cur'], SIGHT_BREAKS[2]],
+      paint: { 'line-color': '#8f6212', 'line-width': 0.8, 'line-opacity': 0.55 }
+    }, labelLayer);
+    map.addLayer({
+      id: 'grid-fill', type: 'fill', source: 'grid',
+      paint: { 'fill-color': '#b9d4ea', 'fill-opacity': 0.5 }
+    }, labelLayer);
+    map.addLayer({
+      id: 'grid-line', type: 'line', source: 'grid',
+      paint: {
+        'line-color': '#16161a',
+        'line-width': [
+          'case',
+          ['boolean', ['feature-state', 'picked'], false], 2.2,
+          ['boolean', ['feature-state', 'hover'], false], 1.2, 0
+        ]
+      }
+    }, labelLayer);
+    map.addLayer({
+      id: 'hab-line', type: 'line', source: 'hab',
+      paint: { 'line-color': '#16161a', 'line-width': 1.9, 'line-dasharray': [3, 2.2] }
+    }, labelLayer);
+    map.addLayer({
+      id: 'tracks-line', type: 'line', source: 'tracks', layout: { 'line-cap': 'round' },
+      paint: {
+        'line-color': clsColor('cls'),
+        'line-width': ['interpolate', ['linear'], ['zoom'], 7, 0.5, 12, 1.6],
+        'line-opacity': 0.55
+      }
+    }, labelLayer);
+    map.addLayer({
+      id: 'tracks-arrows', type: 'symbol', source: 'tracks',
+      layout: {
+        'symbol-placement': 'line', 'symbol-spacing': 90,
+        'icon-image': 'dir-arrow', 'icon-size': 0.42,
+        'icon-rotation-alignment': 'map', 'icon-allow-overlap': false
+      },
+      paint: {
+        'icon-color': clsColor('cls'),
+        'icon-opacity': 0.75
+      }
+    }, labelLayer);
+    map.addLayer({
+      id: 'pos-dot', type: 'circle', source: 'pos',
+      paint: {
+        'circle-radius': ['interpolate', ['linear'], ['zoom'], 7, 2.1, 12, 5.5],
+        'circle-color': clsColor('cls'),
+        'circle-stroke-color': '#fff', 'circle-stroke-width': 0.8,
+        'circle-opacity': 0.95
+      }
+    });
+    map.addLayer({
+      id: 'buf-line', type: 'line', source: 'buf',
+      paint: { 'line-color': '#B3002D', 'line-width': 1.6 }
+    });
+    map.addLayer({
+      id: 'buf-fill', type: 'fill', source: 'buf',
+      paint: { 'fill-color': '#B3002D', 'fill-opacity': 0.08 }
+    });
+
+    wireMapEvents();
+    animateTracks();
+    document.getElementById('loading').remove();
+    renderAll();
+  });
+}
+
+function emptyFC() { return { type: 'FeatureCollection', features: [] }; }
+
+function clearPick() {
+  if (pickedId !== null) map.setFeatureState({ source: 'grid', id: pickedId }, { picked: false });
+  pickedId = null;
+}
+
+/* event 1: hover — feature-state highlight plus a popup that follows the pointer */
+/* event 2: click — pins a cell, which drives the text and every chart */
+/* event 3: zoom — the legend footnote reports the current scale denominator */
+function wireMapEvents() {
+  popup = new mapboxgl.Popup({ closeButton: false, closeOnClick: false, offset: 8 });
+
+  map.on('mousemove', 'grid-fill', e => {
+    const f = e.features[0], pr = realProps(f);
+    map.getCanvas().style.cursor = 'pointer';
+    if (hoverId !== null && hoverId !== pr.fid)
+      map.setFeatureState({ source: 'grid', id: hoverId }, { hover: false });
+    hoverId = pr.fid;
+    map.setFeatureState({ source: 'grid', id: hoverId }, { hover: true });
+    state.hovered = pr;
+    popup.setLngLat(e.lngLat).setHTML(cellPopup(pr)).addTo(map);
+    if (!state.selected) { renderHourChart(); }
+    if (state.buffer) setBuffer([pr.lon, pr.lat]);
+  });
+
+  map.on('mouseleave', 'grid-fill', () => {
+    map.getCanvas().style.cursor = '';
+    if (hoverId !== null) map.setFeatureState({ source: 'grid', id: hoverId }, { hover: false });
+    hoverId = null; state.hovered = null; popup.remove();
+    if (!state.selected) { renderHourChart(); }
+  });
+
+  map.on('click', 'grid-fill', e => {
+    const pr = realProps(e.features[0]);
+    clearPick();
+    if (state.selected && state.selected.fid === pr.fid) {
+      state.selected = null;
+    } else {
+      state.selected = pr;
+      pickedId = pr.fid;
+      map.setFeatureState({ source: 'grid', id: pickedId }, { picked: true });
+      if (state.buffer) setBuffer([pr.lon, pr.lat]);
+    }
+    renderAll();
+  });
+
+  map.on('click', e => {
+    const hits = map.queryRenderedFeatures(e.point, { layers: ['grid-fill'] });
+    if (!hits.length && state.selected) {
+      clearPick(); state.selected = null; renderAll();
+    }
+  });
+
+  map.on('zoomend', renderLegendFoot);
+  map.on('moveend', renderLegendFoot);
+}
+
+function cellPopup(p) {
+  let rows = '';
+  const names = S.classes;
+  for (let i = 0; i < 5; i++) {
+    let v;
+    if (state.hour === null) v = (state.measure === 'all' ? p.c : p.mc)[i];
+    else v = (state.measure === 'all' ? p.hc : p.hcm)[i][state.hour];
+    if (!v) continue;
+    rows += `<div><span style="color:${CLS_COLOR[i]}">■</span> ${names[i]}
+             <b>${fmt(v)}</b></div>`;
+  }
+  const nv = state.measure === 'all' ? p.nv : p.nvm;
+  return `<b>${fmt(cellValue(p))}</b> ${state.measure === 'all' ? 'reports' : 'moving reports'}
+     ${state.hour === null ? 'that day' : 'in hour ' + hhmm(state.hour)}
+     <span style="color:#54545c">from ${fmt(nv)} vessel${nv === 1 ? '' : 's'}</span><br>
+     <span style="color:#54545c">${p.sj > 0
+        ? fmt((quadAt(p.lon, p.lat) || { months: [] }).months[state.month] ?? p.sj) +
+          ' ' + MONTH_FULL[state.month] + ' SRKW sighting days in this quadrant since 1999'
+        : (p.sj === 0 ? 'No July sightings in this quadrant' : 'Outside the sighting survey')} ·
+     ${p.ih ? 'inside' : 'outside'} critical habitat · mean speed ${p.ms} kn</span>
+     <div class="pop-tab">${rows || '<div>no reports in this selection</div>'}</div>`;
+}
+
+/* animated dash offset along the tracks — reads as direction of travel */
+function animateTracks() {
+  const seq = [[0, 4, 3, 0], [0.4, 4, 3, 0], [0.8, 4, 3, 0], [1.2, 4, 3, 0],
+               [1.6, 4, 3, 0], [2, 4, 3, 0], [2.4, 4, 3, 0]];
+  let i = 0;
+  setInterval(() => {
+    if (!map.getLayer('tracks-line')) return;
+    const shown = state.layers.tracks &&
+      map.getLayoutProperty('tracks-line', 'visibility') === 'visible';
+    const isolated = state.classes.filter(Boolean).length === 1;
+    if (shown && isolated) {
+      i = (i + 1) % seq.length;
+      map.setPaintProperty('tracks-line', 'line-dasharray', seq[i]);
+    } else if (shown) {
+      map.setPaintProperty('tracks-line', 'line-dasharray', [1, 0]);
+    }
+  }, 150);
+}
+
+/* 1,000 yards = 914.4 m, drawn as a true-scale circle so the rule has a size on the map */
+function setBuffer(center) {
+  if (!center) { map.getSource('buf').setData(emptyFC()); return; }
+  const R = 914.4, n = 72, [lon, lat] = center;
+  const dLat = R / 111320, dLon = R / (111320 * Math.cos(lat * Math.PI / 180));
+  const ring = [];
+  for (let i = 0; i <= n; i++) {
+    const a = 2 * Math.PI * i / n;
+    ring.push([lon + dLon * Math.cos(a), lat + dLat * Math.sin(a)]);
+  }
+  map.getSource('buf').setData({
+    type: 'FeatureCollection',
+    features: [{ type: 'Feature', properties: {}, geometry: { type: 'Polygon', coordinates: [ring] } }]
+  });
+}
+
+/* ---------- paint the grid from current state ---------- */
+function paintGrid() {
+  if (!map || !map.getLayer('grid-fill')) return;
+  const cls = activeClasses();
+  const measure = state.measure;
+  const breaks = BREAKS[measure];
+
+  // value expression, built to match cellValue()
+  let valueExpr;
+  if (state.hour === null) {
+    if (allClassesOn()) valueExpr = ['get', measure === 'all' ? 't' : 'm'];
+    else valueExpr = ['+', ...cls.map(i => ['at', i, ['get', measure === 'all' ? 'c' : 'mc']])];
+  } else {
+    valueExpr = ['+', ...cls.map(i =>
+      ['at', state.hour, ['at', i, ['get', measure === 'all' ? 'hc' : 'hcm']]])];
+  }
+  if (valueExpr[0] === '+' && valueExpr.length === 2) valueExpr = valueExpr[1];
+
+  let color;
+  if (state.mode === 'intensity') {
+    color = ['case', ['==', valueExpr, 0], 'rgba(0,0,0,0)',
+      ['step', valueExpr, RAMP[0], breaks[0], RAMP[1], breaks[1], RAMP[2],
+       breaks[2], RAMP[3], breaks[3], RAMP[4]]];
+  } else {
+    color = ['case', ['==', valueExpr, 0], 'rgba(0,0,0,0)',
+      clsColor(measure === 'all' ? 'dom' : 'domm')];
+  }
+  map.setPaintProperty('grid-fill', 'fill-color', color);
+  // sheer where there is little traffic, nearly solid where there is a lot, so the
+  // shape of the Sound still reads through the quiet cells
+  map.setPaintProperty('grid-fill', 'fill-opacity', [
+    'case',
+    ['boolean', ['feature-state', 'hover'], false], 0.9,
+    ['boolean', ['feature-state', 'picked'], false], 0.96,
+    ['step', valueExpr, FILL_OP[0], breaks[0], FILL_OP[1], breaks[1], FILL_OP[2],
+     breaks[2], FILL_OP[3], breaks[3], FILL_OP[4]]
+  ]);
+  map.setFilter('grid-fill', ['>', valueExpr, 0]);
+  map.setFilter('grid-line', ['>', valueExpr, 0]);
+
+  // tracks and positions follow the class filter; positions also follow the hour
+  const clsFilter = ['in', ['get', 'cls'], ['literal', cls]];
+  map.setFilter('tracks-line', clsFilter);
+  map.setFilter('tracks-arrows', clsFilter);
+  const posVisible = state.hour !== null && state.layers.pos;
+  map.setLayoutProperty('pos-dot', 'visibility', posVisible ? 'visible' : 'none');
+  if (posVisible) map.setFilter('pos-dot', ['all', clsFilter, ['==', ['get', 'hour'], state.hour]]);
+
+  const vis = on => on ? 'visible' : 'none';
+  map.setLayoutProperty('sight-fill', 'visibility', vis(state.layers.sight));
+  map.setLayoutProperty('sight-line', 'visibility', vis(state.layers.sight));
+  map.setLayoutProperty('hab-line', 'visibility', vis(state.layers.hab));
+  map.setLayoutProperty('grid-fill', 'visibility', vis(state.layers.grid));
+  map.setLayoutProperty('grid-line', 'visibility', vis(state.layers.grid));
+  map.setLayoutProperty('tracks-line', 'visibility', vis(state.layers.tracks));
+  map.setLayoutProperty('tracks-arrows', 'visibility', vis(state.layers.tracks));
+}
+
+/* ---------- sidebar ---------- */
+function buildClassList() {
+  const box = document.getElementById('classlist');
+  box.innerHTML = '';
+  S.classes.forEach((name, i) => {
+    const b = document.createElement('button');
+    b.className = 'cl'; b.setAttribute('aria-pressed', 'true'); b.dataset.i = i;
+    b.innerHTML = `<span class="sw" style="background:${CLS_COLOR[i]}"></span>
+                   <span class="nm">${name}</span><span class="ct" data-ct="${i}"></span>`;
+    b.addEventListener('click', () => {
+      const idx = +b.dataset.i;
+      state.classes[idx] = !state.classes[idx];
+      if (!state.classes.some(Boolean)) state.classes = state.classes.map(() => true);
+      renderAll();
+    });
+    box.appendChild(b);
+  });
+}
+
+function renderClassList() {
+  const t = classTotals(state.selected);
+  document.querySelectorAll('.cl').forEach(b => {
+    const i = +b.dataset.i;
+    b.setAttribute('aria-pressed', state.classes[i] ? 'true' : 'false');
+    b.querySelector('[data-ct]').textContent = fmt(t[i].in + t[i].out);
+  });
+}
+
+function hhmm(h) { return String(h).padStart(2, '0') + ':00'; }
+const TZ = 'PDT';
+
+/* ---------- charts ---------- */
+const MONTHS = ['J', 'F', 'M', 'A', 'M', 'J', 'J', 'A', 'S', 'O', 'N', 'D'];
+const MONTH_FULL = ['January', 'February', 'March', 'April', 'May', 'June',
+                    'July', 'August', 'September', 'October', 'November', 'December'];
+
+// ray casting, so a pinned cell can report the sighting quadrant it sits in
+function pointInRing(x, y, ring) {
+  let inside = false;
+  for (let i = 0, j = ring.length - 1; i < ring.length; j = i++) {
+    const [xi, yi] = ring[i], [xj, yj] = ring[j];
+    if ((yi > y) !== (yj > y) && x < (xj - xi) * (y - yi) / (yj - yi) + xi) inside = !inside;
+  }
+  return inside;
+}
+function quadAt(lon, lat) {
+  for (const f of SIGHT.features) {
+    const polys = f.geometry.type === 'Polygon' ? [f.geometry.coordinates]
+                                                : f.geometry.coordinates;
+    for (const poly of polys) {
+      if (pointInRing(lon, lat, poly[0]) &&
+          !poly.slice(1).some(h => pointInRing(lon, lat, h))) return f.properties;
+    }
+  }
+  return null;
+}
+
+function setMonth(i) {
+  state.month = i;
+  SIGHT.features.forEach(f => { f.properties.cur = f.properties.months[i]; });
+  const src = map.getSource('sight');
+  if (src) src.setData(SIGHT);
+  renderAll();
+}
+
+function renderSeasonNote() {
+  const def = SEASONS.find(x => x.key === state.season);
+  const el = document.getElementById('seasonnote');
+  if (!el || !S) return;
+  el.innerHTML = `Boats are one day, <b>${def.date}</b>: ${fmt(S.observations)} reports from
+    ${fmt(S.vessels)} vessels, ${fmt(S.moving_total)} of them making way. Picking a season also
+    moves the whale layer to that month.`;
+}
+
+// shares rather than counts, because sighting days and AIS reports share no unit
+function renderSeasonChart() {
+  const svg = d3.select('#ch-season');
+  if (!svg.node() || !SUMS[state.season]) return;
+  const W = 360, H = 120, m = { t: 8, r: 2, b: 16, l: 30 };
+  const boats = SEASONS.map(x => (SUMS[x.key] || {}).moving_total || 0);
+  const whales = SEASONS.map(x =>
+    SIGHT.features.reduce((a, f) => a + f.properties.months[x.month], 0));
+  const bt = d3.sum(boats) || 1, wt = d3.sum(whales) || 1;
+  const rows = SEASONS.map((x, i) => ({ k: x.key, lab: x.label,
+    b: boats[i] / bt, w: whales[i] / wt }));
+  const x0 = d3.scaleBand().domain(rows.map(r => r.k)).range([m.l, W - m.r]).padding(0.22);
+  const x1 = d3.scaleBand().domain(['w', 'b']).range([0, x0.bandwidth()]).padding(0.12);
+  const y = d3.scaleLinear().domain([0, d3.max(rows, r => Math.max(r.b, r.w)) || 1])
+    .nice(3).range([H - m.b, m.t]);
+  svg.selectAll('*').remove();
+  svg.append('g').attr('class', 'ax').attr('transform', `translate(${m.l},0)`)
+    .call(d3.axisLeft(y).ticks(3).tickFormat(d3.format('.0%')))
+    .call(g => g.select('.domain').remove());
+  svg.append('g').attr('class', 'ax').attr('transform', `translate(0,${H - m.b})`)
+    .call(d3.axisBottom(x0).tickFormat(k => SEASONS.find(s2 => s2.key === k).label).tickSize(3));
+  const g = svg.append('g').selectAll('g').data(rows).join('g')
+    .attr('transform', r => `translate(${x0(r.k)},0)`)
+    .style('cursor', 'pointer')
+    .on('click', (ev, r) => setSeason(r.k));
+  g.append('rect').attr('x', x1('w')).attr('width', x1.bandwidth())
+    .attr('y', r => y(r.w)).attr('height', r => Math.max(0, H - m.b - y(r.w)))
+    .attr('fill', r => r.k === state.season ? '#8f6212' : '#dbb76a')
+    .append('title').text(r => `Whales, ${r.lab} — ${pct(r.w)} of the four months`);
+  g.append('rect').attr('x', x1('b')).attr('width', x1.bandwidth())
+    .attr('y', r => y(r.b)).attr('height', r => Math.max(0, H - m.b - y(r.b)))
+    .attr('fill', r => r.k === state.season ? '#15609b' : '#6ea8d6')
+    .append('title').text(r => `Boats, ${r.lab} — ${pct(r.b)} of the four days`);
+  const sm = rows.find(r => r.k === 'summer'), wi = rows.find(r => r.k === 'winter');
+  document.getElementById('seasoncmp').innerHTML =
+    `Each season's share of the four sampled days (boats, blue) and of the same four months of
+     sighting records (whales, ochre). Whale presence swings far harder than traffic does:
+     summer carries <b>${pct(sm.w)}</b> of the sightings against <b>${pct(sm.b)}</b> of the
+     traffic, winter <b>${pct(wi.w)}</b> against <b>${pct(wi.b)}</b>. Click a pair to switch
+     season.`;
+}
+
+function renderMonthChart() {
+  const svg = d3.select('#ch-month');
+  const W = 360, H = 120, m = { t: 8, r: 2, b: 16, l: 30 };
+  const pick = state.selected || state.hovered;
+  const q = pick ? quadAt(pick.lon, pick.lat) : null;
+  const data = q ? q.months
+    : SIGHT.features.reduce((a, f) => a.map((v, i) => v + f.properties.months[i]),
+                            new Array(12).fill(0));
+  const x = d3.scaleBand().domain(d3.range(12)).range([m.l, W - m.r]).padding(0.16);
+  const y = d3.scaleLinear().domain([0, d3.max(data) || 1]).nice(3).range([H - m.b, m.t]);
+  svg.selectAll('*').remove();
+  svg.append('g').attr('class', 'ax').attr('transform', `translate(${m.l},0)`)
+    .call(d3.axisLeft(y).ticks(3).tickFormat(d3.format('~s')))
+    .call(g => g.select('.domain').remove());
+  svg.append('g').attr('class', 'ax').attr('transform', `translate(0,${H - m.b})`)
+    .call(d3.axisBottom(x).tickFormat(i => MONTHS[i]).tickSize(3));
+  svg.append('g').selectAll('rect').data(data).join('rect')
+    .attr('x', (d, i) => x(i)).attr('width', x.bandwidth())
+    .attr('y', d => y(d)).attr('height', d => Math.max(0, H - m.b - y(d)))
+    .attr('fill', (d, i) => i === state.month ? '#8f6212' : '#dbb76a')
+    .style('cursor', 'pointer')
+    .on('click', (ev, d) => setMonth(data.indexOf(d)))
+    .append('title').text((d, i) => `${MONTH_FULL[i]} — ${fmt(d)} sighting days`);
+  const tot = d3.sum(data), summer = data.slice(5, 9).reduce((a, d) => a + d, 0);
+  document.getElementById('monthnote').innerHTML = q
+    ? `The survey quadrant this cell sits in: <b>${fmt(q.total)}</b> sighting days since 1999,
+       <b>${fmt(q.jul)}</b> of them in July. Dark bar is July, the month of the AIS day.`
+    : `Unique days a Southern Resident group was reported in this view, by month, 1999–2022.
+       <b>${pct(tot ? summer / tot : 0)}</b> fall between June and September. Click a month to
+       repaint the whale layer on its own; the Season buttons move the boat layer and the whale
+       layer together. Sightings depend on someone watching, so compare months, not hours.`;
+}
+
+function renderHourChart() {
+  const svg = d3.select('#ch-hour');
+  const W = 360, H = 120, m = { t: 8, r: 2, b: 16, l: 30 };
+  const data = hourSeries(state.selected || state.hovered);
+  const x = d3.scaleBand().domain(d3.range(24)).range([m.l, W - m.r]).padding(0.16);
+  const y = d3.scaleLinear().domain([0, d3.max(data) || 1]).nice(4).range([H - m.b, m.t]);
+  svg.selectAll('*').remove();
+
+  svg.append('g').attr('class', 'ax').attr('transform', `translate(${m.l},0)`)
+    .call(d3.axisLeft(y).ticks(3).tickFormat(d3.format('~s')))
+    .call(g => g.select('.domain').remove());
+  svg.append('g').attr('class', 'ax').attr('transform', `translate(0,${H - m.b})`)
+    .call(d3.axisBottom(x).tickValues([0, 6, 12, 18, 23]).tickFormat(hhmm).tickSize(3));
+
+  svg.append('g').selectAll('rect').data(data).join('rect')
+    .attr('x', (d, i) => x(i)).attr('width', x.bandwidth())
+    .attr('y', d => y(d)).attr('height', d => Math.max(0, H - m.b - y(d)))
+    .attr('fill', (d, i) => (state.hour === i ? '#16161a' : '#8fb9dd'))
+    .style('cursor', 'pointer')
+    .on('click', (ev, d) => {
+      const i = data.indexOf(d);
+      const same = state.hour === i;
+      state.hour = same ? null : i;
+      document.getElementById('allday').checked = same;
+      document.getElementById('hour').value = same ? 12 : i;
+      renderAll();
+    })
+    .append('title').text((d, i) => `${hhmm(i)} — ${fmt(d)}`);
+
+  if (state.hour !== null) {
+    svg.append('text').attr('x', x(state.hour) + x.bandwidth() / 2).attr('y', m.t - 1)
+      .attr('text-anchor', 'middle').attr('class', 'hl').text(fmt(data[state.hour]));
+  }
+}
+
+function renderSpeedChart() {
+  const svg = d3.select('#ch-speed');
+  const W = 360, H = 96, m = { t: 8, r: 2, b: 16, l: 30 };
+  const cls = activeClasses();
+  const data = d3.range(12).map(b => cls.reduce((a, i) => a + S.speed_hist[i][b], 0));
+  const x = d3.scaleBand().domain(d3.range(12)).range([m.l, W - m.r]).padding(0.16);
+  const y = d3.scaleLinear().domain([0, d3.max(data) || 1]).nice(3).range([H - m.b, m.t]);
+  svg.selectAll('*').remove();
+  svg.append('g').attr('class', 'ax').attr('transform', `translate(${m.l},0)`)
+    .call(d3.axisLeft(y).ticks(2).tickFormat(d3.format('~s')))
+    .call(g => g.select('.domain').remove());
+  svg.append('g').attr('class', 'ax').attr('transform', `translate(0,${H - m.b})`)
+    .call(d3.axisBottom(x).tickValues([0, 3, 6, 9, 11])
+      .tickFormat(i => i === 11 ? '23+' : i * 2 + 1).tickSize(3));
+  // 7 kn: the speed limit that applies inside the 1,000-yard buffer
+  const xr = x(3) - x.step() * x.padding() / 2;
+  svg.append('line').attr('x1', xr).attr('x2', xr).attr('y1', m.t - 2).attr('y2', H - m.b)
+    .attr('stroke', '#B3002D').attr('stroke-width', 1).attr('stroke-dasharray', '2 2');
+  svg.append('text').attr('x', xr + 3).attr('y', m.t + 5)
+    .attr('fill', '#B3002D').attr('font-size', 8.5).text('7 kn limit');
+  svg.append('g').selectAll('rect').data(data).join('rect')
+    .attr('x', (d, i) => x(i)).attr('width', x.bandwidth())
+    .attr('y', d => y(d)).attr('height', d => Math.max(0, H - m.b - y(d)))
+    .attr('fill', (d, i) => i < 3 ? '#8fb0c6' : '#4b6b85')
+    .append('title').text((d, i) => i === 11 ? `23+ kn — ${fmt(d)}`
+      : `${i * 2 + 1}–${i * 2 + 3} kn — ${fmt(d)}`);
+  const tot = d3.sum(data);
+  const fast = data.slice(3).reduce((a, d) => a + d, 0);     // 7 kn and above
+  document.getElementById('speednote').innerHTML =
+    `Knots over ground, whole day, selected classes — moving reports only, so every bar is
+     traffic this map counts. Washington pairs the 1,000-yard buffer with a 7&nbsp;kn speed
+     limit inside it, and <b>${pct(tot ? fast / tot : 0)}</b> of these reports are at or above
+     that speed — the darker bars.`;
+}
+
+/* ---------- legend ---------- */
+function renderLegend() {
+  const rows = document.getElementById('lg-rows');
+  const title = document.getElementById('lg-title');
+  if (state.mode === 'intensity') {
+    title.textContent = state.measure === 'all'
+      ? 'Boats — reports per 1 km cell' : 'Boats — moving reports per 1 km cell';
+    rows.innerHTML = BREAK_LAB[state.measure].map((l, i) =>
+      `<div class="lg-row"><span class="sw" style="background:${WATER}">
+         <i style="background:${RAMP[i]};opacity:${FILL_OP[i]}"></i></span>${l}</div>`).join('');
+  } else {
+    title.textContent = 'Busiest vessel class in cell';
+    rows.innerHTML = S.classes.map((n, i) =>
+      `<div class="lg-row"><span class="sw" style="background:${WATER}">
+         <i style="background:${CLS_COLOR[i]};opacity:0.62"></i></span>${n}</div>`).join('');
+  }
+  document.getElementById('bufkey').hidden = !state.buffer;
+  const ls = document.getElementById('lg-sub');
+  if (ls) ls.textContent = `Whales — ${MONTH_FULL[state.month]} sighting days per quadrant, 1999–2022`;
+  const sk = document.getElementById('sightkey');
+  if (sk) sk.innerHTML = ['1–24', '25–99', '100–399', '400 +'].map((l, i) =>
+    `<div class="lg-row"><span class="sw" style="background:${SIGHT_RAMP[i + 1]};
+       opacity:.75"></span>${l}</div>`).join('');
+  renderLegendFoot();
+}
+
+function renderLegendFoot() {
+  const el = document.getElementById('lg-foot');
+  if (!map) { el.textContent = ''; return; }
+  // scale denominator at the map centre, for the stated projection
+  const c = map.getCenter();
+  const mpp = 156543.03392 * Math.cos(c.lat * Math.PI / 180) / Math.pow(2, map.getZoom());
+  const denom = Math.round(mpp * 96 / 0.0254 / 1000) * 1000;
+  el.innerHTML = `1 km cells, counted in UTM zone 10N. Map in
+    ${state.projection === 'globe' ? 'orthographic (globe)' : 'Lambert conformal conic'},
+    standard parallels 48.33° / 48.72° N.<br>Approx. 1:${fmt(denom)} at centre
+    (z${map.getZoom().toFixed(1)}).`;
+}
+
+/* ---------- misc UI ---------- */
+function renderNotes() {
+  document.getElementById('hournote').textContent = state.hour === null
+    ? 'Showing the whole day. Pick an hour to put each vessel on the map as a point.'
+    : 'Dots are each vessel’s position nearest the middle of this hour.';
+}
+
+function renderAll() {
+  if (!S) return;
+  paintGrid();
+  renderClassList();
+  renderMonthChart();
+  renderSeasonChart();
+  renderSeasonNote();
+  renderHourChart();
+  renderSpeedChart();
+  renderLegend();
+  renderNotes();
+}
+
+document.getElementById('season').addEventListener('click', e => {
+  const b = e.target.closest('button'); if (!b) return;
+  setSeason(b.dataset.v);
+});
+document.getElementById('mode').addEventListener('click', e => {
+  const b = e.target.closest('button'); if (!b) return;
+  state.mode = b.dataset.v;
+  document.querySelectorAll('#mode button').forEach(x =>
+    x.setAttribute('aria-pressed', x === b ? 'true' : 'false'));
+  renderAll();
+});
+document.getElementById('hour').addEventListener('input', e => {
+  state.hour = +e.target.value;
+  document.getElementById('allday').checked = false;
+  document.getElementById('hourlab').textContent =
+    hhmm(state.hour) + '–' + hhmm((state.hour + 1) % 24) + ' ' + TZ;
+  renderAll();
+});
+document.getElementById('allday').addEventListener('change', e => {
+  state.hour = e.target.checked ? null : +document.getElementById('hour').value;
+  document.getElementById('hourlab').textContent = state.hour === null
+    ? 'All day' : hhmm(state.hour) + '–' + hhmm((state.hour + 1) % 24);
+  renderAll();
+});
+document.querySelectorAll('[data-ly]').forEach(cb => {
+  cb.addEventListener('change', () => {
+    state.layers[cb.dataset.ly] = cb.checked;
+    renderAll();
+  });
+});
+document.getElementById('buftog').addEventListener('click', e => {
+  state.buffer = !state.buffer;
+  e.target.setAttribute('aria-pressed', state.buffer ? 'true' : 'false');
+  e.target.textContent = state.buffer ? 'Hide 1,000-yard buffer' : 'Show 1,000-yard buffer';
+  if (!state.buffer) setBuffer(null);
+  else if (state.selected) setBuffer([state.selected.lon, state.selected.lat]);
+  renderLegend();
+});
+document.getElementById('proj').addEventListener('click', e => {
+  const toGlobe = state.projection !== 'globe';
+  state.projection = toGlobe ? 'globe' : 'lambertConformalConic';
+  map.setProjection(toGlobe ? { name: 'globe' }
+    : { name: 'lambertConformalConic', center: [-123.07, 48.52], parallels: [48.33, 48.72] });
+  e.target.setAttribute('aria-pressed', toGlobe ? 'true' : 'false');
+  e.target.textContent = 'Projection: ' + (toGlobe ? 'globe' : 'Lambert conformal conic');
+  renderLegend();
+});
+document.getElementById('reset').addEventListener('click', () => {
+  map.fitBounds(BBOX, { padding: 24, duration: 700 });
+  if (state.selected) { clearPick(); state.selected = null; }
+  state.classes = [true, true, true, true, true];
+  renderAll();
+});
+</script>
+</body>
+</html>
