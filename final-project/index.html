@@ -173,7 +173,7 @@ p.note{font-size:11.5px;color:var(--ink-soft);margin:8px 0 0}
       <button data-v="summer" aria-pressed="true">Summer</button>
       <button data-v="autumn" aria-pressed="false">Autumn</button>
     </div>
-    <p class="note" id="seasonnote"></p>
+    <p class="note" id="seasonnote">Vessel Reports and Resident Whale sightings by season.</p>
   </section>
 
   <section>
@@ -817,15 +817,6 @@ function setMonth(i) {
   renderAll();
 }
 
-function renderSeasonNote() {
-  const def = SEASONS.find(x => x.key === state.season);
-  const el = document.getElementById('seasonnote');
-  if (!el || !S) return;
-  el.innerHTML = `Boats are one day, <b>${def.date}</b>: ${fmt(S.observations)} reports from
-    ${fmt(S.vessels)} vessels, ${fmt(S.moving_total)} of them making way. Picking a season also
-    moves the whale layer to that month.`;
-}
-
 // shares rather than counts, because sighting days and AIS reports share no unit
 function renderSeasonChart() {
   const svg = d3.select('#ch-season');
@@ -1023,7 +1014,6 @@ function renderAll() {
   renderClassList();
   renderMonthChart();
   renderSeasonChart();
-  renderSeasonNote();
   renderHourChart();
   renderSpeedChart();
   renderLegend();
