@@ -10,6 +10,8 @@ I built this dashboard for people who are unaware of the impact noise pollution 
 ## Design sketch
 My first sketch was a simple dashboard layout with a sidebar and map to the right. I would say I mostly kept that structure to the end. The map is definitely the main subject, but I wanted the whole dashboard to be visually appealing and also orca themed. The sidebar gives the user control of the data layers and I also included a small description explaining what the map provides the user. I also included certain charts that sit below the controls to provide a bit more information.
 
+SKETCH IS NEXT TO READ ME AS AN IMAGE**
+
 The one deliberate design decision I made was to limit the amount of visual color in the dashboard. Keeping it black and white was obviously good for a dashboard showing orcas, but it also had a technical advantage as well. The basemap is near-white, the sidebar and chart axes come from a four-value grey scale, and every saturated pixel is showing the user something. When the user sees color on the map or sidebar it is a piece of information. 
 
 ## Data
@@ -23,7 +25,6 @@ Between them the sources give three geometry types: polygons for the habitat, th
 Three scripts run in order. fetch_seasons.sh downloads the eight daily national files, unzips each, hands it to filter_ais.py, filter_ais.py cuts each file to the study bounding box and converts UTC timestamps to Pacific time with zoneinfo, so a "day" on the map is a local day. process.py does the real work: it reprojects to UTM zone 10N (EPSG:32610), bins positions into 1 km cells so that cell areas are equal in metres rather than degrees, rebuilds per-vessel tracks, clips the habitat polygon, and writes GeoJSON plus a summary.json of every count the page displays. Output is delivered in EPSG:4326 and drawn in a Lambert conformal conic projection centred on the study area.
 
 The front end is a single index.html using Mapbox GL JS for the map and D3 for four charts. The whole pipeline reduces 3.5 GB of raw AIS to 11 MB of served data.
-
 
 ## Reflection
 A lot went wrong if I'm being honest. My original goal was to have a map with boats moving across the water and also have Southern Resident Killer Whales sightings also be shown in specific locations at specific times. This way boats could be looked at to see if they were moving above 7knots or within the 1000 yard buffer required between marine vessels and Orcas. Unfortunately the data source I found for these more precise orca sightings is protected behind a paywall. Moreover my new data source MarineCadastre publishes no 2024 AIS before June, so January through May 2024 appear in the directory index but return 404. I checked the 2024 months, confirmed January–May were missing, and moved the data to the 2023 set.
