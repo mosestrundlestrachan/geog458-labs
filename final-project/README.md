@@ -1,31 +1,31 @@
-## Whales and Boats
+# Whales and Boats
 
 The main goal of this project is to inform viewers of the negative impact noise pollution has on Southern Resident killer whales. 
 Noise pollution from vessel traffic is extremely disruptive, masking the echolocation clicks the whales use to communicate and hunt Chinook salmon. The faster a vessel is moving the farther this noise pollution spreads. This is in part why Washington has rules for marine vessels when around Southern Resident Killer Whales: boats must maintain a 1,000 yard buffer and 7 knot maximum speed. This dashboard shows one day of vessel movement in each season against two decades of sighting records in Haro Strait, Boundary Pass and the San Juan Islands, the water where a large portion of Southern Resident sightings occur. While this map shows where boats and the whales overlap; it does not measure noise itself, since AIS records
 vessel presence, type of vessel, and speed.
 
-# Target audience
+## Target audience
 I built this dashboard for people who are unaware of the impact noise pollution from boats has on Southern Resident Killer Whales. The goal is mostly to bring awareness to this issue, but it could also be particularly targeted towards boat operators in the Puget Sound. If boat owners are aware of the 7 knot rule then there is a chance they follow it and lower noise pollution from recreational marine vessels. Moreover, if people are aware of the 1000 yard rule, they would perhaps be more likely to report instances of people disobeying the rule.
 
-# Design sketch
+## Design sketch
 My first sketch was a simple dashboard layout with a sidebar and map to the right. I would say I mostly kept that structure to the end. The map is definitely the main subject, but I wanted the whole dashboard to be visually appealing and also orca themed. The sidebar gives the user control of the data layers and I also included a small description explaining what the map provides the user. I also included certain charts that sit below the controls to provide a bit more information.
 
 The one deliberate design decision I made was to limit the amount of visual color in the dashboard. Keeping it black and white was obviously good for a dashboard showing orcas, but it also had a technical advantage as well. The basemap is near-white, the sidebar and chart axes come from a four-value grey scale, and every saturated pixel is showing the user something. When the user sees color on the map or sidebar it is a piece of information. 
 
-# Data
+## Data
 Vessel positions come from MarineCadastre's national AIS archive: four Pacific calendar days of 2023, one per season — 18 January, 19 April, 19 July and 18 October. All four are mid-month Wednesdays, so weekday and holiday effects do not vary between them. Each Pacific day has to be assembled from two of the source's UTC files because the archive splits at UTC midnight. That is 527,900 position reports from 2,068 vessel-days in all, of which 125,456 were making way.
 
 Whale sightings come from The Whale Museum's Orca Master record as published by NOAA Fisheries (TWM_SRKW_sightings_1990_2022): 29,562 unique Southern Resident sighting days by survey quadrant and month, 1999–2022, with transient, Northern Resident and non-orca records already removed. Critical habitat is NOAA's WhaleKiller_SouthernResidentDPS_20210802 polygon, designated 2006 and revised 2021.
 
 Between them the sources give three geometry types: polygons for the habitat, the survey quadrants and the density grid, and points and lines for vessel positions and tracks.
 
-# Workflow
+## Workflow
 Three scripts run in order. fetch_seasons.sh downloads the eight daily national files, unzips each, hands it to filter_ais.py, filter_ais.py cuts each file to the study bounding box and converts UTC timestamps to Pacific time with zoneinfo, so a "day" on the map is a local day. process.py does the real work: it reprojects to UTM zone 10N (EPSG:32610), bins positions into 1 km cells so that cell areas are equal in metres rather than degrees, rebuilds per-vessel tracks, clips the habitat polygon, and writes GeoJSON plus a summary.json of every count the page displays. Output is delivered in EPSG:4326 and drawn in a Lambert conformal conic projection centred on the study area.
 
 The front end is a single index.html using Mapbox GL JS for the map and D3 for four charts. The whole pipeline reduces 3.5 GB of raw AIS to 11 MB of served data.
 
 
-# Reflection
+## Reflection
 A lot went wrong if I'm being honest. My original goal was to have a map with boats moving across the water and also have Southern Resident Killer Whales sightings also be shown in specific locations at specific times. This way boats could be looked at to see if they were moving above 7knots or within the 1000 yard buffer required between marine vessels and Orcas. Unfortunately the data source I found for these more precise orca sightings is protected behind a paywall. Moreover my new data source MarineCadastre publishes no 2024 AIS before June, so January through May 2024 appear in the directory index but return 404. I checked the 2024 months, confirmed January–May were missing, and moved the data to the 2023 set.
 
 Two smaller problems. Mapbox serialises nested array properties, so my first attempt at the month filter (reading the selected month out of an array with an at expression) showed nothing. My solution was to push a single flat property per month and reload the source. Also, Mapbox's light-v11 style draws water at almost exactly the same grey as its land, which on a map of an archipelago makes the coastline just completely dissappear, so the water is repainted at runtime.
